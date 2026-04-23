@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tic-Tac-Toe AI Project</title>
+
+<style>
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #f4f6f9;
+    margin: 0;
+    text-align: center;
+}
+
+header {
+    background: #2c3e50;
+    color: white;
+    padding: 15px;
+}
+
+.container {
+    max-width: 1000px;
+    margin: auto;
+    padding: 20px;
+}
+
+.section {
+    background: white;
+    padding: 15px;
+    margin-bottom: 20px;
+    border-radius: 10px;
+    text-align: left;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(3, 100px);
+    gap: 10px;
+    justify-content: center;
+    margin: 20px;
+}
+
+.cell {
+    width: 100px;
+    height: 100px;
+    background: white;
+    font-size: 30px;
+    font-weight: bold;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.cell:hover { background: #ecf0f1; }
+
+button {
+    padding: 10px 15px;
+    margin: 5px;
+    border: none;
+    border-radius: 8px;
+    background: #3498db;
+    color: white;
+    cursor: pointer;
+}
+
+button:hover { background: #2980b9; }
+
+.status { font-weight: bold; }
+
+.metrics {
+    background: white;
+    padding: 10px;
+    border-radius: 10px;
+    display: inline-block;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🎮 Tic-Tac-Toe AI using Minimax & Alpha-Beta</h1>
+</header>
+
+<div class="container">
+
+<!-- DESCRIPTION -->
+<div class="section">
+<h2>📖 Game Description</h2>
+<p>
+Tic-Tac-Toe is a classic two-player strategy game played on a 3×3 grid.
+In this project, the user plays as <b>X</b> and competes against an 
+AI opponent playing as <b>O</b>.
+</p>
+</div>
+
+<!-- RULES -->
+<div class="section">
+<h2>📜 Rules</h2>
+<ul>
+<li>The game is played on a 3×3 grid.</li>
+<li>The user always starts first as <b>X</b>.</li>
+<li>The AI plays as <b>O</b>.</li>
+<li>Players take turns placing symbols in empty cells.</li>
+<li>A player wins if they get 3 symbols in a row:
+    <ul>
+        <li>Horizontally</li>
+        <li>Vertically</li>
+        <li>Diagonally</li>
+    </ul>
+</li>
+<li>If all cells are filled and no winner → Draw.</li>
+<li>Once placed, a move cannot be changed.</li>
+</ul>
+</div>
+
+<!-- OBJECTIVE -->
+<div class="section">
+<h2>🎯 Objective</h2>
+<p>
+The goal is to form a line of three symbols before the opponent.
+The AI always tries to:
+<ul>
+<li>Win if possible</li>
+<li>Block the opponent</li>
+<li>Force a draw if no win is possible</li>
+</ul>
+</p>
+</div>
+
+<!-- AI -->
+<div class="section">
+<h2>🧠 AI Strategy</h2>
+<p><b>Minimax Algorithm:</b> Explores all possible game states and selects the best move.</p>
+<p><b>Alpha-Beta Pruning:</b> Optimized Minimax that skips unnecessary branches, improving performance.</p>
+</div>
+
+<!-- GAME -->
+<div class="section" style="text-align:center;">
+<h2>🎮 Play Game</h2>
+
+<button onclick="setMode('minimax')">Minimax</button>
+<button onclick="setMode('alphabeta')">Alpha-Beta</button>
+<button onclick="resetGame()">Reset</button>
+
+<div class="board" id="board"></div>
+
+<div class="status" id="status"></div>
+
+<div class="metrics">
+<p>Algorithm: <span id="algo">Minimax</span></p>
+<p>Time: <span id="time">0</span> ms</p>
+<p>Nodes: <span id="nodes">0</span></p>
+</div>
+
+</div>
+
+</div>
+
+<script>
+let board = ["","","","","","","","",""];
+let ai = "O";
+let mode = "minimax";
+let nodes = 0;
+
+function render() {
+    const b = document.getElementById("board");
+    b.innerHTML = "";
+    board.forEach((cell,i)=>{
+        let d=document.createElement("div");
+        d.className="cell";
+        d.innerText=cell;
+        d.onclick=()=>move(i);
+        b.appendChild(d);
+    });
+}
+
+function move(i){
+    if(board[i]!==""||winner())return;
+    board[i]="X";
+    render();
+    setTimeout(aiMove,200);
+}
+
+function aiMove(){
+    nodes=0;
+    let start=performance.now();
+
+    let best=(mode==="minimax")?
+        minimax(board,true):
+        alphabeta(board,-Infinity,Infinity,true);
+
+    let end=performance.now();
+
+    board[best.index]="O";
+    render();
+
+    document.getElementById("time").innerText=(end-start).toFixed(2);
+    document.getElementById("nodes").innerText=nodes;
+
+    winner();
+}
+
+function winner(){
+    let w=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    for(let [a,b,c] of w){
+        if(board[a]&&board[a]===board[b]&&board[a]===board[c]){
+            document.getElementById("status").innerText=board[a]+" Wins!";
+            return true;
+        }
+    }
+    if(!board.includes("")){
+        document.getElementById("status").innerText="Draw!";
+        return true;
+    }
+    return false;
+}
+
+function score(b){
+    let w=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    for(let [a,b1,c] of w){
+        if(b[a]&&b[a]===b[b1]&&b[a]===b[c]){
+            return b[a]==="O"?1:-1;
+        }
+    }
+    if(!b.includes("")) return 0;
+    return null;
+}
+
+function minimax(b,isMax){
+    nodes++;
+    let s=score(b);
+    if(s!==null)return {score:s};
+
+    let best={score:isMax?-Infinity:Infinity};
+
+    for(let i=0;i<9;i++){
+        if(b[i]===""){
+            b[i]=isMax?"O":"X";
+            let val=minimax(b,!isMax);
+            b[i]="";
+            if(isMax && val.score>best.score) best={score:val.score,index:i};
+            if(!isMax && val.score<best.score) best={score:val.score,index:i};
+        }
+    }
+    return best;
+}
+
+function alphabeta(b,alpha,beta,isMax){
+    nodes++;
+    let s=score(b);
+    if(s!==null)return {score:s};
+
+    let best={score:isMax?-Infinity:Infinity};
+
+    for(let i=0;i<9;i++){
+        if(b[i]===""){
+            b[i]=isMax?"O":"X";
+            let val=alphabeta(b,alpha,beta,!isMax);
+            b[i]="";
+
+            if(isMax){
+                if(val.score>best.score) best={score:val.score,index:i};
+                alpha=Math.max(alpha,val.score);
+            }else{
+                if(val.score<best.score) best={score:val.score,index:i};
+                beta=Math.min(beta,val.score);
+            }
+
+            if(beta<=alpha) break;
+        }
+    }
+    return best;
+}
+
+function setMode(m){
+    mode=m;
+    document.getElementById("algo").innerText=
+        m==="minimax"?"Minimax":"Alpha-Beta";
+}
+
+function resetGame(){
+    board=["","","","","","","","",""];
+    document.getElementById("status").innerText="";
+    render();
+}
+
+render();
+</script>
+
+</body>
+</html>
